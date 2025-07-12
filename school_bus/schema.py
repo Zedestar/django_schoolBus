@@ -1,12 +1,12 @@
 import graphene
+from user.schema import Mutation as UserMutation
 
 
 class Query(graphene.ObjectType):
     name = graphene.String(default_value="School Bus API")
     
-class Mutation(graphene.ObjectType):
+class Mutation(UserMutation, graphene.ObjectType):
     name = graphene.String(default_value="School Bus API")
-    pass
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)

@@ -32,6 +32,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'graphene_file_upload',
     'graphene_django',
     'user',
     'django.contrib.admin',
