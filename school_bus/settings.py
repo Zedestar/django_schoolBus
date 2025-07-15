@@ -26,7 +26,7 @@ SECRET_KEY = 'django-insecure-z-84pp%s&)31i%s!+4pe&d(q#%!u%y+#$z+_cvy-j!s4-3x8l4
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['192.168.1.4']
 
 
 # Application definition
@@ -87,8 +87,16 @@ AUTH_USER_MODEL = 'user.CustomUser'
 
 GRAPHENE = {
     'SCHEMA': 'school_bus.schema.schema',
+     "MIDDLEWARE": [
+        "graphql_jwt.middleware.JSONWebTokenMiddleware",
+    ],
 }
 
+
+AUTHENTICATION_BACKENDS = [
+    "graphql_jwt.backends.JSONWebTokenBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
