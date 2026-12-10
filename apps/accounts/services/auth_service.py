@@ -12,8 +12,10 @@ from django.utils import timezone
 from apps.common.utils.generators import generate_token
 
 from .jwt_service import JWTService
+from .login_guard import LoginGuard
 
-INVALID_LOGIN = "Invalid username or password."
+INVALID_LOGIN = "Invalid username or password. {left} attempt(s) left before the account is locked."
+LOCKED = "Too many failed login attempts. Try again in {minutes} minute(s)."
 INVALID_REFRESH = "Your session has ended. Please log in again."
 
 
@@ -46,12 +48,22 @@ class AuthService:
         return row, tokens
 
     @classmethod
-    def login(cls, username: str, password: str, ip: str = "", user_agent: str = "") -> dict:
-        user = authenticate(username=(username or "").strip(), password=password or "")
-        if user is None:  # also None for an inactive account: say nothing about which accounts exist
-            raise PermissionError(INVALID_LOGIN)
+    def login(cls, request, username: str, password: str) -> dict:
+        """Tokens for a right username and password. A wrong one says how many tries are left before the account
+        locks; a locked one says when to try again. Unknown usernames get the same answers (see LoginGuard)."""
+        from apps.common.utils.utils import get_client_ip
+
+        username = (username or "").strip()
+        user = authenticate(request, username=username, password=password or "")
+        if user is None:  # the failure is counted by the user_login_failed signal
+            minutes = LoginGuard.minutes_locked(username)
+            if minutes:
+                raise PermissionError(LOCKED.format(minutes=minutes))
+            raise PermissionError(INVALID_LOGIN.format(left=LoginGuard.attempts_left(username)))
+
+        LoginGuard.record_success(user, request)
         update_last_login(None, user)
-        return cls._issue(user, ip, user_agent)[1]
+        return cls._issue(user, get_client_ip(request), request.META.get("HTTP_USER_AGENT", ""))[1]
 
     @classmethod
     def refresh(cls, refresh_token: str, ip: str = "", user_agent: str = "") -> dict:

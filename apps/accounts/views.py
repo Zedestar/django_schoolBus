@@ -60,8 +60,7 @@ class Mutation:
                                      "expires, swap the refreshToken for a new pair with refreshToken.")
     def login(self, info: strawberry.Info, input: LoginInput) -> SingleResponse[AuthTokenObject]:
         try:
-            ip, agent = _client(info)
-            tokens = AuthService.login(input.username, input.password, ip=ip, user_agent=agent)
+            tokens = AuthService.login(info.context.request, input.username, input.password)
             return _ok(AccountsBuilder.get_token_data(tokens, info.context.request))
         except Exception as e:
             return _fail(e)

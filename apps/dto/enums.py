@@ -23,3 +23,9 @@ class UserRole(BaseChoiceEnum):
     PARENT = "PARENT"
     TEACHER_IN_CHARGE = "TEACHER_IN_CHARGE"
     DRIVER = "DRIVER"
+
+
+class LoginStatus(BaseChoiceEnum):
+    SUCCESS = "SUCCESS"
+    FAILED = "FAILED"
+    LOCKED = "LOCKED"
