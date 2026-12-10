@@ -20,10 +20,12 @@ DJANGO_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
 ]
 
 THIRD_PARTY_APPS = [
+    "corsheaders",
     "strawberry.django",
 ]
 
@@ -38,7 +40,9 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 #  Middleware ────────────────────────────────────────────────────────────────
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -48,6 +52,13 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "school_bus.urls"
+
+#  CORS ─────────────────────────────────────────────────────────────────────
+# Only browsers enforce CORS: the mobile apps do not need an entry. List web frontends here, e.g.
+# CORS_ALLOWED_ORIGINS=https://portal.example.com
+
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
+CORS_ALLOW_CREDENTIALS = False
 WSGI_APPLICATION = "school_bus.wsgi.application"
 
 #  Templates ────────────────────────────────────────────────────────────────
@@ -104,6 +115,26 @@ REFRESH_TOKEN_EXPIRY_DAYS = env.int("REFRESH_TOKEN_EXPIRY_DAYS", default=7)
 GRAPHQL_PATH = "graphql/"
 GRAPHQL_INTROSPECTION = env.bool("GRAPHQL_INTROSPECTION", default=False)
 
+#  Cache ────────────────────────────────────────────────────────────────────
+# Login lockout counts unknown usernames here. With REDIS_URL every worker shares one count; without it each
+# process keeps its own (fine for one runserver, not for several Gunicorn workers).
+
+REDIS_URL = env("REDIS_URL", default="")
+
+CACHES = {
+    "default": (
+        {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}
+        if REDIS_URL
+        else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+    )
+}
+
+#  Proxy ────────────────────────────────────────────────────────────────────
+# How many proxies (e.g. Nginx) sit in front of the app. 0 trusts only the socket's address; 1 trusts the address
+# the proxy appended to X-Forwarded-For. Anything a client writes into that header itself is ignored.
+
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=0)
+
 #  Internationalization ─────────────────────────────────────────────────────
 
 LANGUAGE_CODE = "en-us"
@@ -115,6 +146,10 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"

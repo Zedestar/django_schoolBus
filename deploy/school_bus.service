@@ -1,0 +1,16 @@
+# systemd unit. Copy to /etc/systemd/system/school_bus.service, adjust User and the paths, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now school_bus
+[Unit]
+Description=School Bus backend (Gunicorn)
+After=network.target postgresql.service redis.service
+
+[Service]
+User=schoolbus
+Group=www-data
+WorkingDirectory=/srv/school_bus
+Environment=DJANGO_SETTINGS_MODULE=school_bus.settings.production
+ExecStart=/srv/school_bus/venv/bin/gunicorn -c deploy/gunicorn.conf.py school_bus.wsgi:application
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

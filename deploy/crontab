@@ -1,0 +1,3 @@
+# Add with: crontab -e   (as the app user)
+# Daily at 02:00: delete refresh tokens that expired more than a day ago.
+0 2 * * * cd /srv/school_bus && DJANGO_SETTINGS_MODULE=school_bus.settings.production venv/bin/python manage.py clear_expired_tokens >> /var/log/school_bus/cron.log 2>&1
