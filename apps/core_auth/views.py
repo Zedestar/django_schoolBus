@@ -8,7 +8,12 @@ from apps.core_auth.services.auth_service import AuthService
 from apps.core_auth.services.role_service import RoleService
 from apps.dto.accounts_dto import UserObject
 from apps.dto.common.base import ResponseObjects, SingleResponse
-from apps.dto.core_auth_dto import AuthTokenObject, LoginInput, RefreshTokenInput, UserRoleInput
+from apps.dto.core_auth_dto import (
+    AuthTokenObject,
+    LoginInput,
+    RefreshTokenInput,
+    UserRoleInput,
+)
 from apps.dto_builders.accounts import AccountsBuilder
 from apps.dto_builders.core_auth import CoreAuthBuilder
 

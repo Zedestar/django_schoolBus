@@ -10,6 +10,7 @@ import logging
 import secrets
 import sys
 
+from apps.common.utils.thread_locals import get_current_user
 from apps.dto.common.base import ResponseObjects, SingleResponse
 
 UNEXPECTED_ERROR_MESSAGE = (
@@ -23,8 +24,9 @@ def unexpected_error(response_cls=SingleResponse, data=None, where: str = None):
     caller = sys._getframe(1)
     where = where or caller.f_code.co_name
     reference = secrets.token_hex(3).upper()
+    user = get_current_user()
     logging.getLogger(caller.f_globals.get("__name__", __name__)).exception(
-        "Unexpected error ref=%s in %s", reference, where,
+        "Unexpected error ref=%s in %s (user_id=%s)", reference, where, getattr(user, "pk", None),
     )
     return response_cls(
         response=ResponseObjects.get_response(id=3, message=UNEXPECTED_ERROR_MESSAGE.format(reference=reference)),

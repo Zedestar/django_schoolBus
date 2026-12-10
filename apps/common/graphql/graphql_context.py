@@ -20,6 +20,7 @@ class GraphQLContext:
     @classmethod
     def build(cls, request: HttpRequest, response: HttpResponse) -> "GraphQLContext":
         from apps.core_auth.services.auth_context import get_request_user
+        from apps.common.utils.thread_locals import set_current_user
         from apps.common.utils.utils import get_client_ip
 
         ctx = cls(request=request, response=response, ip_address=get_client_ip(request))
@@ -28,6 +29,8 @@ class GraphQLContext:
         except ValueError as exc:
             ctx.auth_error = str(exc)
             logger.debug("Auth context build failed: %s", exc)
+        # The audit signals read the acting user from here: without this every API change would be "anonymous".
+        set_current_user(ctx.user)
         return ctx
 
 

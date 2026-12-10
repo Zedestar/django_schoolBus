@@ -10,4 +10,7 @@ PERMISSIONS = {
         ("role.view", "View roles", "See roles and the permissions they grant."),
         ("role.assign", "Assign roles", "Give users roles and take them away."),
     ],
+    "Audit": [
+        ("audit.view", "View audit logs", "See who created, changed or deleted what, and when."),
+    ],
 }

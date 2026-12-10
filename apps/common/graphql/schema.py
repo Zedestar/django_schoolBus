@@ -9,6 +9,7 @@ from strawberry.extensions import DisableIntrospection, MaxAliasesLimiter, MaxTo
 module_classes = [
     ("apps.accounts", "Query", "Mutation"),
     ("apps.core_auth", "Query", "Mutation"),
+    ("apps.audit", "Query", None),
 ]
 
 query_classes = []

@@ -29,7 +29,7 @@ apps/
     utils/                  ID generator, client IP, unexpected-error responses
   dto/                      GraphQL types
     common/base.py          ResponseObjects, SingleResponse, ListResponse, paging, filters
-    enums.py                SystemRole, LoginStatus
+    enums.py                SystemRole, LoginStatus, AuditAction
     accounts_dto.py
     core_auth_dto.py
   dto_builders/             model -> GraphQL object
@@ -46,6 +46,11 @@ apps/
     services/               auth, JWT, login lockout, permissions, roles
     seeds/                  the permissions and system roles
     backends.py, signals.py lockout for API and admin; permission cache
+  audit/                    who changed what
+    models.py               AuditLog
+    signals.py              audits every model's create, update and delete automatically
+    services/audit_service.py   AuditService.record, audit_as(user)
+    schema.py               getAuditLogs
 assets/responses.json       response codes (9000-9012)
 deploy/                     Gunicorn, systemd, Nginx and cron files
 ```
@@ -125,6 +130,7 @@ page { totalPages currentPage itemsPerPage totalElements hasNext hasPrevious }  
 | query | `me`, `myAccess` | signed in |
 | query | `getUsers(filtering)`, `getUser(uuid)` | `user.view` |
 | query | `getRoles`, `getPermissions` | `role.view` |
+| query | `getAuditLogs(filtering)` | `audit.view` |
 
 Profile pictures are sent as a multipart upload (GraphQL multipart request spec): JPEG, PNG or WEBP, at most 2 MB.
 
@@ -146,7 +152,7 @@ What someone may do comes from their roles: a user holds roles (`UserRole`), a r
 
 | Role | Starts with |
 |---|---|
-| SCHOOL_ADMIN | `user.view`, `user.create`, `role.view`, `role.assign` |
+| SCHOOL_ADMIN | `user.view`, `user.create`, `role.view`, `role.assign`, `audit.view` |
 | TEACHER | `user.view` |
 | DRIVER | none yet |
 | PARENT | none yet; the only role anyone may register with |
@@ -160,6 +166,26 @@ After 5 failed logins in a row the account is locked for 15 minutes, for the API
 says how many attempts are left. Unknown usernames get exactly the same answers, so the replies do not reveal which
 accounts exist. An administrator can unlock accounts early in the admin (**Users** -> *Unlock selected accounts*).
 Every attempt is kept in **User login audits**.
+
+## Audit
+
+Every create, update and delete of every model is recorded in `AuditLog` automatically: no app has to do anything.
+
+| Recorded | How |
+|---|---|
+| what | action, app, model, the record's uuid, and each changed field's old and new value |
+| who | the signed-in user: from the JWT for API calls, from the session for the admin. `anonymous` for a request with no one signed in, `system` for commands and scripts |
+| from where, when | client IP, timestamp |
+
+- Passwords and token hashes are recorded as `(hidden)`.
+- Entries are written in the same transaction as the change: a rolled-back change leaves no entry.
+- Not audited (noise or logged elsewhere): login attempts (`UserLoginAudit`), refresh tokens, lockout counters,
+  sessions.
+- The signals cannot see `QuerySet.update()` or `bulk_create()`. For audited models save rows one by one, or call
+  `AuditService.record(...)` yourself.
+- Scripts and management commands: wrap changes in `with audit_as(user):` to record who ran them.
+
+`getAuditLogs(filtering: {objectId})` gives one record's whole history; `{performedByUuid}` everything one user did.
 
 ## Deployment
 

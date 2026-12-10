@@ -31,3 +31,11 @@ class LoginStatus(BaseChoiceEnum):
     SUCCESS = "SUCCESS"
     FAILED = "FAILED"
     LOCKED = "LOCKED"
+
+
+#  Audit ─────────────────────────────────────────────────────────────────────
+
+class AuditAction(BaseChoiceEnum):
+    CREATE = "CREATE"
+    UPDATE = "UPDATE"
+    DELETE = "DELETE"
