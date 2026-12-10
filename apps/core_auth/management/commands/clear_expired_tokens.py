@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from apps.accounts.services.auth_service import AuthService
+from apps.core_auth.services.auth_service import AuthService
 
 
 class Command(BaseCommand):

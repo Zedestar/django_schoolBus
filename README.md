@@ -25,18 +25,27 @@ apps/
     models.py               BaseModel: unique_id, created/updated at and by, is_active
     graphql/schema.py       merges every app's Query (schema.py) and Mutation (views.py)
     graphql/graphql_context.py   reads the signed-in user from the Authorization header
-    decorators/permissions.py    @login_required(roles=[...])
+    decorators/permissions.py    @login_required(permissions=[...])
     utils/                  ID generator, client IP, unexpected-error responses
   dto/                      GraphQL types
     common/base.py          ResponseObjects, SingleResponse, ListResponse, paging, filters
-    enums.py                UserRole, LoginStatus
+    enums.py                SystemRole, LoginStatus
     accounts_dto.py
+    core_auth_dto.py
   dto_builders/             model -> GraphQL object
-  accounts/                 users, login, tokens, lockout
-    models.py               User, RefreshToken, UserSecurityState, UserLoginAudit
-    schema.py               queries
-    views.py                mutations
-    services/               the rules: users, auth, JWT, login lockout
+  accounts/                 users
+    models.py               User
+    schema.py               me, getUsers, getUser
+    views.py                createUser
+    services/user_service.py
+  core_auth/                who may do what, and signing in
+    models.py               Permission, PermissionGroup, Role, RolePermission, UserRole,
+                            RefreshToken, UserSecurityState, UserLoginAudit
+    schema.py               myAccess, getRoles, getPermissions
+    views.py                login, refreshToken, logout, logoutEverywhere, assignUserRole, removeUserRole
+    services/               auth, JWT, login lockout, permissions, roles
+    seeds/                  the permissions and system roles
+    backends.py, signals.py lockout for API and admin; permission cache
 assets/responses.json       response codes (9000-9012)
 deploy/                     Gunicorn, systemd, Nginx and cron files
 ```
@@ -49,6 +58,8 @@ deploy/                     Gunicorn, systemd, Nginx and cron files
 3. Add `("apps.<name>", "Query", "Mutation")` to `module_classes` in `apps/common/graphql/schema.py`.
 4. Put its GraphQL types in `apps/dto/<name>_dto.py` and its builders in `apps/dto_builders/<name>.py`.
 5. Register every model in its `admin.py`.
+6. Add its permissions to `apps/core_auth/seeds/permissions_seed.py` (and to roles in `roles_seed.py`), run
+   `python manage.py seed_roles`, and guard resolvers with `@login_required(permissions=["<code>"])`.
 
 ## Setup (development)
 
@@ -59,6 +70,7 @@ pip install -r requirements.txt
 
 cp env.example .env           # then set SECRET_KEY and JWT_SECRET (see below)
 python manage.py migrate
+python manage.py seed_roles          # permissions + SCHOOL_ADMIN, TEACHER, DRIVER, PARENT
 python manage.py createsuperuser
 python manage.py runserver 0.0.0.0:8000
 ```
@@ -104,13 +116,15 @@ page { totalPages currentPage itemsPerPage totalElements hasNext hasPrevious }  
 
 | | Name | Who |
 |---|---|---|
-| mutation | `createUser(input, profilePic)` | anyone (registration) |
+| mutation | `createUser(input, profilePic)` | anyone as PARENT; `user.create` for other roles |
 | mutation | `login(input: {username, password})` | anyone |
 | mutation | `refreshToken(input: {refreshToken})` | anyone with a refresh token |
 | mutation | `logout(input: {refreshToken})` | anyone with a refresh token |
 | mutation | `logoutEverywhere` | signed in |
-| query | `me` | signed in |
-| query | `getUsers(filtering)`, `getUser(uuid)` | teacher in charge |
+| mutation | `assignUserRole`, `removeUserRole(input: {userUuid, roleCode})` | `role.assign` |
+| query | `me`, `myAccess` | signed in |
+| query | `getUsers(filtering)`, `getUser(uuid)` | `user.view` |
+| query | `getRoles`, `getPermissions` | `role.view` |
 
 Profile pictures are sent as a multipart upload (GraphQL multipart request spec): JPEG, PNG or WEBP, at most 2 MB.
 
@@ -124,6 +138,21 @@ Profile pictures are sent as a multipart upload (GraphQL multipart request spec)
 5. `logout` ends this device's session; `logoutEverywhere` ends all of them.
 
 Only a hash of each refresh token is stored.
+
+### Roles and permissions
+
+What someone may do comes from their roles: a user holds roles (`UserRole`), a role grants permissions
+(`RolePermission`), and resolvers check permission codes. The system roles are seeded by `seed_roles`:
+
+| Role | Starts with |
+|---|---|
+| SCHOOL_ADMIN | `user.view`, `user.create`, `role.view`, `role.assign` |
+| TEACHER | `user.view` |
+| DRIVER | none yet |
+| PARENT | none yet; the only role anyone may register with |
+
+Rules: you can only give or take a role whose permissions you all hold yourself, and you cannot change your own
+roles. Superusers pass every check. Roles and their permissions can be changed in the admin; changes apply at once.
 
 ### Login lockout
 
@@ -143,6 +172,7 @@ cp env.example .env           # production values: new secrets, DATABASE_URL, RE
 export DJANGO_SETTINGS_MODULE=school_bus.settings.production
 venv/bin/python manage.py check --deploy
 venv/bin/python manage.py migrate
+venv/bin/python manage.py seed_roles
 venv/bin/python manage.py collectstatic --noinput
 venv/bin/python manage.py createsuperuser
 ```
@@ -155,5 +185,5 @@ Then:
    `sites-enabled`, set `server_name`, and run `sudo certbot --nginx`. Nginx also serves `/media/`.
 3. **Cron:** add the line in `deploy/crontab` to clear expired refresh tokens daily.
 
-To deploy a new version: pull, `pip install -r requirements.txt`, `migrate`, `collectstatic`, then
+To deploy a new version: pull, `pip install -r requirements.txt`, `migrate`, `seed_roles`, `collectstatic`, then
 `sudo systemctl restart school_bus`.

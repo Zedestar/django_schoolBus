@@ -19,10 +19,12 @@ class BaseChoiceEnum(enum.Enum):
 
 #  Users ─────────────────────────────────────────────────────────────────────
 
-class UserRole(BaseChoiceEnum):
-    PARENT = "PARENT"
-    TEACHER_IN_CHARGE = "TEACHER_IN_CHARGE"
+class SystemRole(BaseChoiceEnum):
+    """Codes of the seeded roles (core_auth.Role.code) that the code refers to by name."""
+    SCHOOL_ADMIN = "SCHOOL_ADMIN"
+    TEACHER = "TEACHER"
     DRIVER = "DRIVER"
+    PARENT = "PARENT"
 
 
 class LoginStatus(BaseChoiceEnum):

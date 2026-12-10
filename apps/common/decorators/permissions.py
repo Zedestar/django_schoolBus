@@ -27,13 +27,18 @@ def _refusal(func: Callable, message: str, response_id: int):
     return response_cls(**kwargs)
 
 
-def login_required(roles: Optional[list[str]] = None, response_message: Optional[str] = None):
-    """Refuses the resolver unless someone is signed in and, when roles are given, has one of them (UserRole
-    values). Superusers pass every check. A refusal is answered in the resolver's own response shape."""
+def login_required(permissions: Optional[list[str]] = None, roles: Optional[list[str]] = None,
+                   response_message: Optional[str] = None):
+    """Refuses the resolver unless someone is signed in and, when given, holds at least one of the permissions
+    (core_auth Permission codes) and at least one of the roles (Role codes). Prefer permissions: roles are for the
+    rare check that is about who someone is, not what they may do. Superusers pass every check. A refusal is
+    answered in the resolver's own response shape."""
 
     def decorator(func: Callable):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
+            from apps.core_auth.services.permission_service import has_permission, user_role_codes
+
             info = kwargs.get("info")
             if info is None:
                 info = args[list(inspect.signature(func).parameters).index("info")]
@@ -44,8 +49,11 @@ def login_required(roles: Optional[list[str]] = None, response_message: Optional
                     return _refusal(func, "Session expired. Please log in again.", response_id=11)
                 return _refusal(func, response_message or "Login required", response_id=0)
 
-            if roles and not user.is_superuser and user.role not in roles:
-                return _refusal(func, response_message or "You are not allowed to do this.", response_id=10)
+            if not user.is_superuser:
+                if permissions and not any(has_permission(user, code) for code in permissions):
+                    return _refusal(func, response_message or "You are not allowed to do this.", response_id=10)
+                if roles and not set(roles) & set(user_role_codes(user)):
+                    return _refusal(func, response_message or "You are not allowed to do this.", response_id=10)
 
             return func(*args, **kwargs)
 

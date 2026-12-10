@@ -31,7 +31,7 @@ class LoginGuard:
     @staticmethod
     def _state(username):
         """(user, UserSecurityState) for a real account; (None, None) otherwise."""
-        from apps.accounts.models import UserSecurityState
+        from apps.core_auth.models import UserSecurityState
 
         user = User.objects.filter(username=(username or "").strip()).first()
         if user is None:
@@ -69,7 +69,7 @@ class LoginGuard:
     def record_failure(cls, username, request=None):
         """One failed attempt. While the account is locked the attempt is only audited: it does not extend the
         lock."""
-        from apps.accounts.models import UserLoginAudit
+        from apps.core_auth.models import UserLoginAudit
 
         ip, agent = _client(request)
         locked = cls.minutes_locked(username) > 0
@@ -95,7 +95,7 @@ class LoginGuard:
 
     @classmethod
     def record_success(cls, user, request=None):
-        from apps.accounts.models import UserLoginAudit, UserSecurityState
+        from apps.core_auth.models import UserLoginAudit, UserSecurityState
 
         ip, agent = _client(request)
         state, _ = UserSecurityState.objects.get_or_create(user=user, defaults={"created_by": user})

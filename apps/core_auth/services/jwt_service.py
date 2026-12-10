@@ -15,7 +15,6 @@ class JWTService:
             "sub": str(user.pk),
             "user_id": user.pk,
             "username": user.username,
-            "role": user.role,
             "type": "access",
             "iat": now,
             "exp": now + timedelta(minutes=settings.TOKEN_EXPIRY_MINUTES),

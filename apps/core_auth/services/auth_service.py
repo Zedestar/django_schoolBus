@@ -28,7 +28,7 @@ class AuthService:
     @staticmethod
     def _issue(user, ip: str = "", user_agent: str = ""):
         """A new refresh token row and the tokens to hand out."""
-        from apps.accounts.models import RefreshToken
+        from apps.core_auth.models import RefreshToken
 
         raw = generate_token(48)
         row = RefreshToken.objects.create(
@@ -68,7 +68,7 @@ class AuthService:
     @classmethod
     def refresh(cls, refresh_token: str, ip: str = "", user_agent: str = "") -> dict:
         """Swaps a refresh token for a new pair; the old one stops working."""
-        from apps.accounts.models import RefreshToken
+        from apps.core_auth.models import RefreshToken
 
         # Refusals are raised after the transaction: raising inside it would roll back the logout_everywhere.
         refusal = None
@@ -97,7 +97,7 @@ class AuthService:
 
     @staticmethod
     def logout(refresh_token: str) -> bool:
-        from apps.accounts.models import RefreshToken
+        from apps.core_auth.models import RefreshToken
 
         return RefreshToken.objects.filter(token_hash=_hash(refresh_token or ""), is_revoked=False).update(
             is_revoked=True, updated_at=timezone.now(),
@@ -110,6 +110,6 @@ class AuthService:
     @staticmethod
     def clear_expired() -> int:
         """Deletes refresh tokens that expired more than a day ago."""
-        from apps.accounts.models import RefreshToken
+        from apps.core_auth.models import RefreshToken
 
         return RefreshToken.objects.filter(expires_at__lt=timezone.now() - timedelta(days=1)).delete()[0]

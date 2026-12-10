@@ -1,6 +1,6 @@
 from django.contrib.auth.backends import ModelBackend
 
-from apps.accounts.services.login_guard import LoginGuard
+from apps.core_auth.services.login_guard import LoginGuard
 
 
 class LockoutModelBackend(ModelBackend):

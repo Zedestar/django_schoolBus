@@ -7,13 +7,12 @@ from apps.common.decorators.permissions import login_required
 from apps.common.utils.errors import unexpected_error
 from apps.dto.accounts_dto import UserFilteringInput, UserObject
 from apps.dto.common.base import ListResponse, ResponseObjects, SingleResponse, build_list_response
-from apps.dto.enums import UserRole
 from apps.dto_builders.accounts import AccountsBuilder
 
 User = get_user_model()
 
 USER_SORT = {
-    "allowed": {"username": "username", "dateJoined": "date_joined", "role": "role"},
+    "allowed": {"username": "username", "dateJoined": "date_joined"},
     "default": "-date_joined",
 }
 
@@ -29,16 +28,18 @@ class Query:
             data=AccountsBuilder.get_user_data(info.context.user, info.context.request),
         )
 
-    @strawberry.field(description="Users, filtered and paged. For the teacher in charge.")
-    @login_required(roles=[UserRole.TEACHER_IN_CHARGE.value])
+    @strawberry.field(description="Users, filtered and paged.")
+    @login_required(permissions=["user.view"])
     def get_users(self, info: strawberry.Info, filtering: UserFilteringInput | None = None) -> ListResponse[UserObject]:
         try:
-            users = User.objects.all()
+            users = User.objects.prefetch_related("user_roles__role")
             if filtering:
                 if filtering.is_active is not None:
                     users = users.filter(is_active=filtering.is_active)
-                if filtering.role is not None:
-                    users = users.filter(role=filtering.role.value)
+                if filtering.role_code:
+                    users = users.filter(
+                        user_roles__role__code=filtering.role_code.strip().upper(), user_roles__is_active=True,
+                    ).distinct()
                 if filtering.search_term:
                     term = filtering.search_term.strip()
                     users = users.filter(
@@ -51,8 +52,8 @@ class Query:
         except Exception:
             return unexpected_error(ListResponse, data=[])
 
-    @strawberry.field(description="One user by uuid. For the teacher in charge.")
-    @login_required(roles=[UserRole.TEACHER_IN_CHARGE.value])
+    @strawberry.field(description="One user by uuid.")
+    @login_required(permissions=["user.view"])
     def get_user(self, info: strawberry.Info, uuid: str) -> SingleResponse[UserObject]:
         try:
             user = UserService.get(uuid)
