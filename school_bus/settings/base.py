@@ -29,7 +29,9 @@ THIRD_PARTY_APPS = [
 ]
 
 LOCAL_APPS = [
-    "user",
+    "apps.common",
+    "apps.dto",
+    "apps.accounts",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -78,7 +80,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 #  Authentication ───────────────────────────────────────────────────────────
 
-AUTH_USER_MODEL = "user.CustomUser"
+AUTH_USER_MODEL = "accounts.User"
 
 AUTHENTICATION_BACKENDS = [
     "graphql_jwt.backends.JSONWebTokenBackend",

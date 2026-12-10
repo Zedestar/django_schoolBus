@@ -1,6 +1,6 @@
 import graphene
 import graphql_jwt
-from user.schema import Mutation as UserMutation
+from apps.accounts.schema import Mutation as UserMutation
 
 
 class Query(graphene.ObjectType):
