@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal
+/staticfiles/
+/media/
+/profile_pics/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+.history/
+*.swp
+.DS_Store
+.claude
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
