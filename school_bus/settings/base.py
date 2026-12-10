@@ -88,6 +88,12 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+#  JWT & Tokens ─────────────────────────────────────────────────────────────
+
+JWT_SECRET = env("JWT_SECRET")
+TOKEN_EXPIRY_MINUTES = env.int("TOKEN_EXPIRY_MINUTES", default=30)
+REFRESH_TOKEN_EXPIRY_DAYS = env.int("REFRESH_TOKEN_EXPIRY_DAYS", default=7)
+
 #  GraphQL ──────────────────────────────────────────────────────────────────
 
 GRAPHQL_PATH = "graphql/"

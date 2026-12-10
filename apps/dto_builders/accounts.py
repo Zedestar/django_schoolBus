@@ -1,4 +1,4 @@
-from apps.dto.accounts_dto import UserObject
+from apps.dto.accounts_dto import AuthTokenObject, UserObject
 
 
 class AccountsBuilder:
@@ -22,4 +22,13 @@ class AccountsBuilder:
             phone_number=user.phone_number,
             profile_pic_url=picture,
             date_joined=user.date_joined,
+        )
+
+    @classmethod
+    def get_token_data(cls, tokens: dict, request=None) -> AuthTokenObject:
+        return AuthTokenObject(
+            access_token=tokens["access_token"],
+            refresh_token=tokens["refresh_token"],
+            expires_in=tokens["expires_in"],
+            user=cls.get_user_data(tokens["user"], request),
         )

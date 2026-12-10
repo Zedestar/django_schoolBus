@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from .models import User
+from .models import RefreshToken, User
 
 
 @admin.register(User)
@@ -16,3 +16,14 @@ class UserAdmin(DjangoUserAdmin):
     add_fieldsets = DjangoUserAdmin.add_fieldsets + (
         ("School bus", {"fields": ("role", "phone_number", "profile_pic")}),
     )
+
+
+@admin.register(RefreshToken)
+class RefreshTokenAdmin(admin.ModelAdmin):
+    list_display = ("user", "created_at", "expires_at", "is_revoked", "ip_address")
+    list_filter = ("is_revoked",)
+    search_fields = ("user__username", "ip_address")
+    readonly_fields = [f.name for f in RefreshToken._meta.fields]
+
+    def has_add_permission(self, request):
+        return False

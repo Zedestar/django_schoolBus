@@ -21,6 +21,14 @@ USER_SORT = {
 @strawberry.type
 class Query:
 
+    @strawberry.field(description="The signed-in user.")
+    @login_required()
+    def me(self, info: strawberry.Info) -> SingleResponse[UserObject]:
+        return SingleResponse(
+            response=ResponseObjects.get_response(id=1),
+            data=AccountsBuilder.get_user_data(info.context.user, info.context.request),
+        )
+
     @strawberry.field(description="Users, filtered and paged. For the teacher in charge.")
     @login_required(roles=[UserRole.TEACHER_IN_CHARGE.value])
     def get_users(self, info: strawberry.Info, filtering: UserFilteringInput | None = None) -> ListResponse[UserObject]:

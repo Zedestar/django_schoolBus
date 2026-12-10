@@ -19,10 +19,16 @@ class GraphQLContext:
 
     @classmethod
     def build(cls, request: HttpRequest, response: HttpResponse) -> "GraphQLContext":
+        from apps.accounts.services.auth_context import get_request_user
         from apps.common.utils.utils import get_client_ip
 
-        # The signed-in user is read from the Authorization header once JWT login is in place.
-        return cls(request=request, response=response, ip_address=get_client_ip(request))
+        ctx = cls(request=request, response=response, ip_address=get_client_ip(request))
+        try:
+            ctx.user = get_request_user(request)
+        except ValueError as exc:
+            ctx.auth_error = str(exc)
+            logger.debug("Auth context build failed: %s", exc)
+        return ctx
 
 
 class CustomGraphQLView(GraphQLView):

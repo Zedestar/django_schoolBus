@@ -24,6 +24,15 @@ class UserObject(BaseObject):
     date_joined: Optional[datetime] = None
 
 
+@strawberry.type
+class AuthTokenObject:
+    access_token: str
+    refresh_token: str
+    expires_in: int = strawberry.field(description="Seconds until the access token expires.")
+    user: UserObject
+    token_type: str = "Bearer"
+
+
 #  Inputs ────────────────────────────────────────────────────────────────────
 
 @strawberry.input
@@ -40,3 +49,14 @@ class CreateUserInput:
 @strawberry.input
 class UserFilteringInput(BaseFilteringInput):
     role: Optional[UserRoleEnum] = None
+
+
+@strawberry.input
+class LoginInput:
+    username: str
+    password: str
+
+
+@strawberry.input
+class RefreshTokenInput:
+    refresh_token: str

@@ -40,6 +40,8 @@ def login_required(roles: Optional[list[str]] = None, response_message: Optional
 
             user = info.context.user
             if not user or not user.is_authenticated:
+                if info.context.auth_error == "Token has expired.":
+                    return _refusal(func, "Session expired. Please log in again.", response_id=11)
                 return _refusal(func, response_message or "Login required", response_id=0)
 
             if roles and not user.is_superuser and user.role not in roles:
