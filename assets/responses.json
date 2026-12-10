@@ -1,0 +1,80 @@
+[
+  {
+    "id": 0,
+    "code": 9000,
+    "status": false,
+    "message": "Authentication or permission failure."
+  },
+  {
+    "id": 1,
+    "code": 9001,
+    "status": true,
+    "message": "Operation completed successfully."
+  },
+  {
+    "id": 2,
+    "code": 9002,
+    "status": false,
+    "message": "Invalid input provided."
+  },
+  {
+    "id": 3,
+    "code": 9003,
+    "status": false,
+    "message": "A general error occurred."
+  },
+  {
+    "id": 4,
+    "code": 9004,
+    "status": false,
+    "message": "Duplicate record found."
+  },
+  {
+    "id": 5,
+    "code": 9005,
+    "status": false,
+    "message": "Operation failed."
+  },
+  {
+    "id": 6,
+    "code": 9006,
+    "status": false,
+    "message": "Required argument is null or missing."
+  },
+  {
+    "id": 7,
+    "code": 9007,
+    "status": true,
+    "message": "User created successfully."
+  },
+  {
+    "id": 8,
+    "code": 9008,
+    "status": false,
+    "message": "User profile is not activated."
+  },
+  {
+    "id": 9,
+    "code": 9009,
+    "status": false,
+    "message": "Record not found."
+  },
+  {
+    "id": 10,
+    "code": 9010,
+    "status": false,
+    "message": "Access denied. Insufficient permissions."
+  },
+  {
+    "id": 11,
+    "code": 9011,
+    "status": false,
+    "message": "Session expired. Please log in again."
+  },
+  {
+    "id": 12,
+    "code": 9012,
+    "status": false,
+    "message": "Account is disabled or inactive."
+  }
+]

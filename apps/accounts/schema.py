@@ -1,37 +1,58 @@
+import strawberry
 from django.contrib.auth import get_user_model
-from graphene_django.types import DjangoObjectType
-import graphene
-from graphene_file_upload.scalars import Upload
+from django.db.models import Q
+
+from apps.accounts.services.user_service import UserService
+from apps.common.decorators.permissions import login_required
+from apps.common.utils.errors import unexpected_error
+from apps.dto.accounts_dto import UserFilteringInput, UserObject
+from apps.dto.common.base import ListResponse, ResponseObjects, SingleResponse, build_list_response
+from apps.dto.enums import UserRole
+from apps.dto_builders.accounts import AccountsBuilder
+
 User = get_user_model()
 
+USER_SORT = {
+    "allowed": {"username": "username", "dateJoined": "date_joined", "role": "role"},
+    "default": "-date_joined",
+}
 
-# Importing the user model
 
-class UserType(DjangoObjectType):
-    class Meta:
-        model = User
-        fields = ["id", "username", "email", "role", "phone_number", "profile_pic"]
+@strawberry.type
+class Query:
 
-class CreateUser(graphene.Mutation):
-    user = graphene.Field(UserType)
-    class Arguments:
-        username = graphene.String(required=True)
-        email = graphene.String(required=True)
-        role = graphene.String(required=True)
-        phone_number = graphene.String(required=True)
-        profile_pic = Upload(required=False)
-        password = graphene.String(required=True)
-        
-    def mutate(self, info, username, email, role, phone_number, profile_pic, password):
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            role=role,
-            phone_number=phone_number,
-            profile_pic=profile_pic,
-            password=password
-        )
-        return CreateUser(user=user)
-        
-class Mutation(graphene.ObjectType):
-    create_user = CreateUser.Field()
+    @strawberry.field(description="Users, filtered and paged. For the teacher in charge.")
+    @login_required(roles=[UserRole.TEACHER_IN_CHARGE.value])
+    def get_users(self, info: strawberry.Info, filtering: UserFilteringInput | None = None) -> ListResponse[UserObject]:
+        try:
+            users = User.objects.all()
+            if filtering:
+                if filtering.is_active is not None:
+                    users = users.filter(is_active=filtering.is_active)
+                if filtering.role is not None:
+                    users = users.filter(role=filtering.role.value)
+                if filtering.search_term:
+                    term = filtering.search_term.strip()
+                    users = users.filter(
+                        Q(username__icontains=term) | Q(first_name__icontains=term) | Q(last_name__icontains=term)
+                        | Q(email__icontains=term) | Q(phone_number__icontains=term)
+                    )
+            return build_list_response(
+                users, lambda u: AccountsBuilder.get_user_data(u, info.context.request), filtering, sort=USER_SORT,
+            )
+        except Exception:
+            return unexpected_error(ListResponse, data=[])
+
+    @strawberry.field(description="One user by uuid. For the teacher in charge.")
+    @login_required(roles=[UserRole.TEACHER_IN_CHARGE.value])
+    def get_user(self, info: strawberry.Info, uuid: str) -> SingleResponse[UserObject]:
+        try:
+            user = UserService.get(uuid)
+            return SingleResponse(
+                response=ResponseObjects.get_response(id=1),
+                data=AccountsBuilder.get_user_data(user, info.context.request),
+            )
+        except LookupError as e:
+            return SingleResponse(response=ResponseObjects.get_response(id=9, message=str(e)))
+        except Exception:
+            return unexpected_error()

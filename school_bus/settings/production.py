@@ -1,6 +1,7 @@
 from .base import *  # noqa
 
 DEBUG = False
+GRAPHQL_INTROSPECTION = False
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"

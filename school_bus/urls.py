@@ -1,14 +1,20 @@
-from django.contrib import admin
-from django.urls import path
 from django.conf import settings
 from django.conf.urls.static import static
-from graphene_django.views import GraphQLView
-from graphene_file_upload.django import FileUploadGraphQLView
+from django.contrib import admin
+from django.urls import path
+from django.views.decorators.csrf import csrf_exempt
+
+from apps.common.graphql.graphql_context import CustomGraphQLView
+from apps.common.graphql.schema import schema
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('graphql/', FileUploadGraphQLView.as_view(graphiql=True), name='graphql')
+    path("admin/", admin.site.urls),
+    # CSRF-exempt: the API is authenticated by a token in the Authorization header, never by a cookie.
+    path(
+        settings.GRAPHQL_PATH,
+        csrf_exempt(CustomGraphQLView.as_view(schema=schema, multipart_uploads_enabled=True)),
+    ),
 ]
 
-
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

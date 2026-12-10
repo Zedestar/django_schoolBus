@@ -24,8 +24,7 @@ DJANGO_APPS = [
 ]
 
 THIRD_PARTY_APPS = [
-    "graphene_django",
-    "graphene_file_upload",
+    "strawberry.django",
 ]
 
 LOCAL_APPS = [
@@ -82,11 +81,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
 
-AUTHENTICATION_BACKENDS = [
-    "graphql_jwt.backends.JSONWebTokenBackend",
-    "django.contrib.auth.backends.ModelBackend",
-]
-
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -96,10 +90,8 @@ AUTH_PASSWORD_VALIDATORS = [
 
 #  GraphQL ──────────────────────────────────────────────────────────────────
 
-GRAPHENE = {
-    "SCHEMA": "school_bus.schema.schema",
-    "MIDDLEWARE": ["graphql_jwt.middleware.JSONWebTokenMiddleware"],
-}
+GRAPHQL_PATH = "graphql/"
+GRAPHQL_INTROSPECTION = env.bool("GRAPHQL_INTROSPECTION", default=False)
 
 #  Internationalization ─────────────────────────────────────────────────────
 
