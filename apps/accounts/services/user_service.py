@@ -7,37 +7,22 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
-from PIL import Image
+
+from apps.accounts.profiles import PROFILE_RELATIONS
+from apps.accounts.services.profile_service import PHONE_PATTERN, ProfileService, check_picture
 
 User = get_user_model()
-
-PHONE_PATTERN = re.compile(r"^\+?\d{9,15}$")
-MAX_PICTURE_BYTES = 2 * 1024 * 1024
-PICTURE_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
 class UserService:
 
-    @staticmethod
-    def _check_picture(picture):
-        if picture.size > MAX_PICTURE_BYTES:
-            raise ValidationError("The profile picture must be 2 MB or smaller.")
-        try:
-            image = Image.open(picture)
-            image.verify()
-        except Exception:
-            raise ValidationError("The profile picture is not a valid image.")
-        finally:
-            picture.seek(0)
-        if image.format not in PICTURE_FORMATS:
-            raise ValidationError("The profile picture must be a JPEG, PNG or WEBP image.")
-
     @classmethod
     @transaction.atomic
     def create(cls, *, username, email, password, role_code, phone_number, first_name="", last_name="",
-               profile_pic=None, actor=None):
-        """A new user with one role. Without an actor (self-registration) only a role that allows it (PARENT); an
-        actor needs user.create and may only give a role whose permissions they hold."""
+               profile_pic=None, general: dict = None, actor=None):
+        """A new user with one role, and that role's profile filled with general (and profile_pic). Without an actor
+        (self-registration) only a role that allows it (PARENT); an actor needs user.create and may only give a
+        role whose permissions they hold."""
         from apps.core_auth.services.permission_service import has_permission
         from apps.core_auth.services.role_service import RoleService
 
@@ -65,7 +50,7 @@ class UserService:
         if User.objects.filter(email__iexact=email).exists():
             raise ValidationError("An account with that email already exists.")
         if profile_pic is not None:
-            cls._check_picture(profile_pic)
+            check_picture(profile_pic)
 
         user = User(
             username=username, email=email, phone_number=phone_number,
@@ -73,16 +58,21 @@ class UserService:
         )
         validate_password(password, user)
         user.set_password(password)
-        if profile_pic is not None:
-            user.profile_pic = profile_pic
         user.save()
-        RoleService.assign(user=user, role=role, actor=actor)
+        RoleService.assign(user=user, role=role, actor=actor)  # the signal creates the role's profile
+
+        general = {k: v for k, v in (general or {}).items() if v is not None}
+        if profile_pic is not None:
+            general["profile_pic"] = profile_pic
+        if general:
+            ProfileService.update(user, general=general, actor=actor)
         return user
 
     @staticmethod
     def get(unique_id) -> User:
         user = (
-            User.objects.prefetch_related("user_roles__role").filter(unique_id=int(unique_id)).first()
+            User.objects.select_related(*PROFILE_RELATIONS).prefetch_related("user_roles__role")
+            .filter(unique_id=int(unique_id)).first()
             if str(unique_id).isdigit() else None
         )
         if user is None:

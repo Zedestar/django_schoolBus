@@ -88,7 +88,7 @@ class Mutation:
             user = UserService.get(input.user_uuid)
             RoleService.assign(user=user, role=RoleService.get_role(input.role_code), actor=info.context.user)
             user = UserService.get(user.unique_id)  # reload: the roles prefetched above are stale now
-            return _ok(AccountsBuilder.get_user_data(user, info.context.request))
+            return _ok(AccountsBuilder.get_user_data(user, info.context.request, viewer=info.context.user))
         except Exception as e:
             return _fail(e)
 
@@ -99,6 +99,6 @@ class Mutation:
             user = UserService.get(input.user_uuid)
             RoleService.remove(user=user, role=RoleService.get_role(input.role_code), actor=info.context.user)
             user = UserService.get(user.unique_id)  # reload: the roles prefetched above are stale now
-            return _ok(AccountsBuilder.get_user_data(user, info.context.request))
+            return _ok(AccountsBuilder.get_user_data(user, info.context.request, viewer=info.context.user))
         except Exception as e:
             return _fail(e)

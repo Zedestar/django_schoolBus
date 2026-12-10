@@ -31,7 +31,7 @@ AUDIT_EXCLUDE = {
 FIELD_EXCLUDE = {"updated_at", "updated_by", "last_login"}
 
 # Fields whose change is recorded, but never their value.
-FIELD_MASK = {"password", "token_hash"}
+FIELD_MASK = {"password", "token_hash", "national_id"}
 
 
 def is_audited(instance) -> bool:

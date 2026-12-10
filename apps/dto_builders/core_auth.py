@@ -7,11 +7,14 @@ class CoreAuthBuilder:
 
     @staticmethod
     def get_token_data(tokens: dict, request=None) -> AuthTokenObject:
+        from apps.accounts.services.user_service import UserService
+
+        user = UserService.get(tokens["user"].unique_id)
         return AuthTokenObject(
             access_token=tokens["access_token"],
             refresh_token=tokens["refresh_token"],
             expires_in=tokens["expires_in"],
-            user=AccountsBuilder.get_user_data(tokens["user"], request),
+            user=AccountsBuilder.get_user_data(user, request, viewer=user),
         )
 
     @staticmethod

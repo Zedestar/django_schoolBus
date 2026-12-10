@@ -3,7 +3,10 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
 from apps.core_auth.models import UserRole, UserSecurityState
 
-from .models import User
+from .models import DriverProfile, ParentProfile, SchoolAdminProfile, TeacherProfile, User
+
+GENERAL_FIELDS = ("middle_name", "gender", "date_of_birth", "profile_pic", "national_id", "alternative_phone",
+                  "address")
 
 
 class UserRoleInline(admin.TabularInline):
@@ -16,17 +19,19 @@ class UserRoleInline(admin.TabularInline):
 
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
-    list_display = ("username", "email", "roles", "phone_number", "is_active", "date_joined")
-    list_filter = ("user_roles__role", "is_active", "is_staff")
+    list_display = ("username", "email", "is_email_verified", "phone_number", "is_phone_verified", "roles",
+                    "is_active", "date_joined")
+    list_filter = ("user_roles__role", "is_active", "is_email_verified", "is_phone_verified", "is_staff")
     search_fields = ("username", "email", "phone_number", "first_name", "last_name")
     readonly_fields = ("unique_id", "date_joined", "last_login", "updated_at")
-    inlines = [UserRoleInline]
+    inlines = [UserRoleInline]  # profile inlines are appended below
     actions = ["unlock_accounts"]
     fieldsets = DjangoUserAdmin.fieldsets + (
-        ("School bus", {"fields": ("unique_id", "phone_number", "profile_pic", "updated_at")}),
+        ("School bus", {"fields": ("unique_id", "phone_number", "is_email_verified", "is_phone_verified",
+                                   "updated_at")}),
     )
     add_fieldsets = DjangoUserAdmin.add_fieldsets + (
-        ("School bus", {"fields": ("phone_number", "profile_pic")}),
+        ("School bus", {"fields": ("email", "phone_number")}),
     )
 
     @admin.display(description="Roles")
@@ -44,3 +49,35 @@ class UserAdmin(DjangoUserAdmin):
             state.unlock()
             count += 1
         self.message_user(request, f"Unlocked {count} account(s).")
+
+
+#  Profiles ─────────────────────────────────────────────────────────────────
+
+def _profile_admin(model):
+    class ProfileAdmin(admin.ModelAdmin):
+        list_display = ("user", "gender", "date_of_birth", *model.TYPE_FIELDS[:2], "is_active")
+        list_filter = ("is_active", "gender")
+        search_fields = ("user__username", "user__first_name", "user__last_name", "national_id")
+        readonly_fields = ("unique_id", "created_at", "updated_at", "created_by", "updated_by")
+        autocomplete_fields = ("user",)
+        fieldsets = (
+            (None, {"fields": ("user", "is_active")}),
+            ("General information", {"fields": GENERAL_FIELDS}),
+            (model.PROFILE_TYPE.replace("_", " ").title(), {"fields": model.TYPE_FIELDS}),
+            ("Record", {"fields": ("unique_id", "created_at", "created_by", "updated_at", "updated_by")}),
+        )
+
+    ProfileAdmin.__name__ = f"{model.__name__}Admin"
+    return ProfileAdmin
+
+
+def _profile_inline(model):
+    return type(f"{model.__name__}Inline", (admin.StackedInline,), {
+        "model": model, "fk_name": "user", "extra": 0, "max_num": 1, "can_delete": False,
+        "fields": ("is_active", *GENERAL_FIELDS, *model.TYPE_FIELDS),
+    })
+
+
+for _model in (ParentProfile, TeacherProfile, DriverProfile, SchoolAdminProfile):
+    admin.site.register(_model, _profile_admin(_model))
+    UserAdmin.inlines.append(_profile_inline(_model))

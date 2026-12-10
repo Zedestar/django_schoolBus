@@ -7,7 +7,7 @@ ROLES = {
         "name": "School Admin",
         "description": "Runs the school's account: users, roles, classes, buses, students and trips.",
         "allow_self_registration": False,
-        "permissions": ["user.view", "user.create", "role.view", "role.assign", "audit.view"],
+        "permissions": ["user.view", "user.create", "user.update", "role.view", "role.assign", "audit.view"],
     },
     SystemRole.TEACHER.value: {
         "name": "Teacher",

@@ -33,11 +33,14 @@ apps/
     accounts_dto.py
     core_auth_dto.py
   dto_builders/             model -> GraphQL object
-  accounts/                 users
-    models.py               User
+  accounts/                 users and their profiles
+    models.py               User; BaseProfile (abstract) -> ParentProfile, TeacherProfile, DriverProfile,
+                            SchoolAdminProfile
+    profiles.py             which profile each role has
+    signals.py              profiles follow roles
     schema.py               me, getUsers, getUser
-    views.py                createUser
-    services/user_service.py
+    views.py                createUser, updateMyProfile, updateUserProfile
+    services/               users, profiles
   core_auth/                who may do what, and signing in
     models.py               Permission, PermissionGroup, Role, RolePermission, UserRole,
                             RefreshToken, UserSecurityState, UserLoginAudit
@@ -122,6 +125,8 @@ page { totalPages currentPage itemsPerPage totalElements hasNext hasPrevious }  
 | | Name | Who |
 |---|---|---|
 | mutation | `createUser(input, profilePic)` | anyone as PARENT; `user.create` for other roles |
+| mutation | `updateMyProfile(input, profilePic)` | signed in |
+| mutation | `updateUserProfile(userUuid, input, profilePic)` | `user.update` |
 | mutation | `login(input: {username, password})` | anyone |
 | mutation | `refreshToken(input: {refreshToken})` | anyone with a refresh token |
 | mutation | `logout(input: {refreshToken})` | anyone with a refresh token |
@@ -152,13 +157,35 @@ What someone may do comes from their roles: a user holds roles (`UserRole`), a r
 
 | Role | Starts with |
 |---|---|
-| SCHOOL_ADMIN | `user.view`, `user.create`, `role.view`, `role.assign`, `audit.view` |
+| SCHOOL_ADMIN | `user.view`, `user.create`, `user.update`, `role.view`, `role.assign`, `audit.view` |
 | TEACHER | `user.view` |
 | DRIVER | none yet |
 | PARENT | none yet; the only role anyone may register with |
 
 Rules: you can only give or take a role whose permissions you all hold yourself, and you cannot change your own
 roles. Superusers pass every check. Roles and their permissions can be changed in the admin; changes apply at once.
+
+### Profiles
+
+Each type of user has a profile, and a user's type is their role. `BaseProfile` (abstract) holds the general
+information; each type's profile inherits it and adds its own fields:
+
+| Profile | Its own fields |
+|---|---|
+| all (`BaseProfile`) | picture, middle name, gender, date of birth (age is calculated), NIDA, alternative phone, address |
+| `ParentProfile` | occupation, workplace |
+| `TeacherProfile` | employee number, TSC number, qualification |
+| `DriverProfile` | licence number (unique), class, expiry date, years of experience; `isLicenseValid` |
+| `SchoolAdminProfile` | employee number, position |
+
+- Giving a role creates its profile; taking it away makes the profile inactive (kept for history); giving it back
+  makes it active again.
+- Someone with two types (e.g. a teacher who is also a parent) has two profiles. A new profile copies the general
+  information of the existing one, and updating the general information updates all of them.
+- The NIDA number is shown only to the user themself and to holders of `user.update`, and is masked in the audit.
+
+Email and phone number belong to the user (one per person) with `isEmailVerified` and `isPhoneVerified`. Changing
+either one sets its flag back to not verified; users cannot set the flags themselves.
 
 ### Login lockout
 
@@ -177,7 +204,7 @@ Every create, update and delete of every model is recorded in `AuditLog` automat
 | who | the signed-in user: from the JWT for API calls, from the session for the admin. `anonymous` for a request with no one signed in, `system` for commands and scripts |
 | from where, when | client IP, timestamp |
 
-- Passwords and token hashes are recorded as `(hidden)`.
+- Passwords, token hashes and NIDA numbers are recorded as `(hidden)`.
 - Entries are written in the same transaction as the change: a rolled-back change leaves no entry.
 - Not audited (noise or logged elsewhere): login attempts (`UserLoginAudit`), refresh tokens, lockout counters,
   sessions.

@@ -27,6 +27,21 @@ class SystemRole(BaseChoiceEnum):
     PARENT = "PARENT"
 
 
+class Gender(BaseChoiceEnum):
+    MALE = "MALE"
+    FEMALE = "FEMALE"
+
+
+class DrivingLicenseClass(BaseChoiceEnum):
+    """Tanzanian driving licence classes a school bus driver may hold."""
+    C = "C"      # passenger vehicles
+    C1 = "C1"    # passenger vehicles, 15 to 30 seats
+    C2 = "C2"    # passenger vehicles, 31 to 50 seats
+    C3 = "C3"    # passenger vehicles, more than 50 seats
+    D = "D"      # light passenger and goods vehicles
+    E = "E"      # heavy goods vehicles
+
+
 class LoginStatus(BaseChoiceEnum):
     SUCCESS = "SUCCESS"
     FAILED = "FAILED"
